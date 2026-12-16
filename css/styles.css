@@ -1564,6 +1564,11 @@ strong {
 .career-note {margin:12px 0 0}
 .timeline li[id][data-career-group] {
   scroll-margin-top:24px;
+  padding-bottom:0;
+  margin-bottom:32px;
+}
+.timeline li[id][data-career-group]:last-child {
+  margin-bottom:0;
 }
 .timeline li.career-highlight {
   outline:2px solid var(--accent);
