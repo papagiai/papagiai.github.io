@@ -32,7 +32,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key !== 'Tab') return;
-  const focusable = [toggle, ...sidebar.querySelectorAll('a[href], button:not([disabled])')];
+  const focusable = [toggle, ...Array.from(sidebar.querySelectorAll('a[href], summary, button:not([disabled]), select')).filter(el => el.getClientRects().length && !el.hidden)];
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
   if (event.shiftKey && document.activeElement === first) {
@@ -52,12 +52,18 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
     if (mobile.matches && toggle.getAttribute('aria-expanded') === 'true') {
       setMenu(false);
       if (target) {
-        target.setAttribute('tabindex', '-1');
+        const temporary = !target.hasAttribute('tabindex');
+        if (temporary) target.setAttribute('tabindex', '-1');
         target.focus({ preventScroll: true });
-        target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+        if (temporary) target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
       }
     }
   });
+});
+
+const navGroups = [...document.querySelectorAll('.nav-group')];
+for (const group of navGroups) group.addEventListener('toggle', () => {
+  if (group.open) for (const other of navGroups) if (other !== group) other.open = false;
 });
 
 let scheduled = false;
@@ -70,9 +76,17 @@ function updateActiveSection() {
   if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 5) {
     current = sections[sections.length - 1];
   }
+  const chapters = document.getElementById('book-chapters');
+  const activeId = current.id === 'publications' && !chapters.hidden && chapters.getBoundingClientRect().top <= threshold ? 'book-chapters' : current.id;
   for (const link of sectionLinks) {
-    if (link.hash === `#${current.id}`) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
+    if (link.hash === `#${activeId}`) {
+      const changed = !link.hasAttribute('aria-current');
+      link.setAttribute('aria-current', 'location');
+      if (changed) {
+        const group = link.closest('.nav-group');
+        if (group) group.open = true;
+      }
+    } else link.removeAttribute('aria-current');
   }
   scheduled = false;
 }
@@ -210,19 +224,37 @@ function initialiseCareerJourney() {
   const organisation = document.getElementById('career-organisation');
   const dates = document.getElementById('career-dates');
   const details = document.getElementById('career-details');
+  const list = document.getElementById('career-list');
+  const logo = document.getElementById('career-logo');
+  const viewButtons = [...section.querySelectorAll('[data-career-view]')];
+  const filterButtons = [...section.querySelectorAll('[data-career-filter]')];
+  let view = mobile.matches ? 'list' : 'timeline';
+  let viewChosen = false;
+  let filter = 'all';
   let selected = null;
   let highlighted = null;
+  let activated = false;
 
-  function selectRecord(record) {
-    if (selected) selected.button.setAttribute('aria-pressed', 'false');
+  function selectRecord(record, explicit = true) {
+    if (selected) [selected.button, selected.listButton].forEach(btn => btn.setAttribute('aria-pressed', 'false'));
     selected = record;
-    record.button.setAttribute('aria-pressed', 'true');
+    activated = explicit;
+    [record.button, record.listButton].forEach(btn => btn.setAttribute('aria-pressed', 'true'));
+    const sourceLogo = record.item.querySelector('.org-logo-wrap img');
+    logo.hidden = !sourceLogo;
+    if (sourceLogo) logo.src = sourceLogo.getAttribute('src');
+    if (!sourceLogo) logo.hidden = true;
     title.textContent = record.role;
     organisation.textContent = record.organisation;
     dates.textContent = record.date;
     dates.hidden = false;
     details.href = '#' + record.id;
     details.hidden = false;
+  }
+
+  function activate(record) {
+    if (selected === record && activated) showFullDetails(record);
+    else selectRecord(record);
   }
 
   function showFullDetails(record) {
@@ -256,6 +288,12 @@ function initialiseCareerJourney() {
     tick.style.left = percentage(year * 12) + '%';
     axisTrack.append(tick);
   }
+  const nowInRange = currentMonth >= start && currentMonth < start + duration;
+  if (nowInRange) {
+    const today = make('span', 'career-today-label', 'Today');
+    today.style.left = percentage(currentMonth + 0.5) + '%';
+    axisTrack.append(today);
+  }
   axis.append(axisTrack);
   chart.append(axis);
 
@@ -264,6 +302,7 @@ function initialiseCareerJourney() {
       .sort((a, b) => a.start - b.start || a.end - b.end);
     if (!entries.length) continue;
     const lane = make('div', 'career-lane');
+    lane.dataset.kind = entries[0].kind;
     lane.append(make('div', 'career-lane-label', label));
     const laneTrack = make('div', 'career-lane-track');
     for (const year of ticks) {
@@ -271,6 +310,13 @@ function initialiseCareerJourney() {
       line.style.left = percentage(year * 12) + '%';
       line.setAttribute('aria-hidden', 'true');
       laneTrack.append(line);
+    }
+
+    if (nowInRange) {
+      const today = make('span', 'career-today-line');
+      today.style.left = percentage(currentMonth + 0.5) + '%';
+      today.setAttribute('aria-hidden', 'true');
+      laneTrack.append(today);
     }
 
     // Stagger overlapping jobs in the same field onto separate tracks.
@@ -301,10 +347,7 @@ function initialiseCareerJourney() {
         button.classList.add('career-bar-short');
         if (percentage(entry.end) > 85) button.classList.add('career-bar-label-before');
       }
-      button.addEventListener('click', () => {
-        if (selected === entry) showFullDetails(entry);
-        else selectRecord(entry);
-      });
+      button.addEventListener('click', () => activate(entry));
       entry.button = button;
       track.element.append(button);
 
@@ -313,6 +356,7 @@ function initialiseCareerJourney() {
       back.addEventListener('click', event => {
         if (!unmodifiedClick(event)) return;
         event.preventDefault();
+        if (filter !== 'all' && filter !== entry.kind) applyFilter('all');
         selectRecord(entry);
         if (highlighted) {
           highlighted.classList.remove('career-highlight');
@@ -320,7 +364,11 @@ function initialiseCareerJourney() {
         }
         if (location.hash !== '#career-journey') location.hash = 'career-journey';
         section.scrollIntoView({block: 'start'});
-        entry.button.focus({preventScroll: true});
+        (view === 'list' ? entry.listButton : entry.button).focus({preventScroll: true});
+        if (view === 'list') {
+          entry.listButton.scrollIntoView({block: 'nearest'});
+          return;
+        }
         const bounds = scroller.getBoundingClientRect();
         const bar = entry.button.getBoundingClientRect();
         const labelWidth = chart.querySelector('.career-lane-label').offsetWidth;
@@ -334,10 +382,46 @@ function initialiseCareerJourney() {
     chart.append(lane);
   }
 
+  // The list uses the same records, selection and destinations as the timeline.
+  const newestFirst = [...records].sort((a,b) => b.start - a.start || b.end - a.end);
+  for (const entry of newestFirst) {
+    const button = make('button', 'career-list-entry');
+    button.type = 'button';
+    button.dataset.kind = entry.kind;
+    button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-label', entry.role + ', ' + entry.organisation + ', ' + entry.date);
+    button.append(make('span', 'career-list-date', entry.date), make('strong', '', entry.role), make('span', 'career-list-org', entry.organisation));
+    button.addEventListener('click', () => activate(entry));
+    entry.listButton = button;
+    list.append(button);
+  }
+
+  function applyView(next) {
+    view = next;
+    list.hidden = view !== 'list';
+    scroller.hidden = view !== 'timeline';
+    for (const button of viewButtons) button.setAttribute('aria-pressed', String(button.dataset.careerView === view));
+    updateScrollHint();
+    if (view === 'timeline' && mobile.matches) scroller.scrollLeft = scroller.scrollWidth;
+  }
+  function applyFilter(next) {
+    filter = next;
+    for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.careerFilter === filter));
+    for (const lane of chart.querySelectorAll('.career-lane')) lane.hidden = filter !== 'all' && lane.dataset.kind !== filter;
+    for (const entry of records) entry.listButton.hidden = filter !== 'all' && entry.kind !== filter;
+    if (!selected || (filter !== 'all' && selected.kind !== filter)) {
+      const first = newestFirst.find(entry => filter === 'all' || entry.kind === filter);
+      if (first) selectRecord(first, false);
+    }
+  }
+  for (const button of viewButtons) button.addEventListener('click', () => {viewChosen = true; applyView(button.dataset.careerView);});
+  for (const button of filterButtons) button.addEventListener('click', () => applyFilter(button.dataset.careerFilter));
+
   // A deep link to any existing CV entry also identifies the chart selection.
   function syncHash() {
     const record = records.find(entry => '#' + entry.id === location.hash);
     if (record) {
+      if (filter !== 'all' && filter !== record.kind) applyFilter('all');
       selectRecord(record);
       if (highlighted && highlighted !== record.item) highlighted.classList.remove('career-highlight');
       highlighted = record.item;
@@ -351,13 +435,103 @@ function initialiseCareerJourney() {
   section.hidden = false;
   nav.hidden = false;
   function updateScrollHint() {
-    hint.style.display = scroller.scrollWidth > scroller.clientWidth + 2 ? 'block' : 'none';
+    hint.hidden = view !== 'timeline' || scroller.scrollWidth <= scroller.clientWidth + 2;
   }
-  updateScrollHint();
+  selectRecord(newestFirst.find(entry => entry.present) || newestFirst[0], false);
+  applyView(view);
+  mobile.addEventListener('change', () => {if (!viewChosen) applyView(mobile.matches ? 'list' : 'timeline');});
   window.addEventListener('resize', updateScrollHint);
   window.addEventListener('hashchange', syncHash);
   syncHash();
+  if (location.hash === '#career-journey') section.scrollIntoView({block: 'start'});
 }
 
+function setupPortfolio() {
+  const projects = [...document.querySelectorAll('[data-project]')];
+  const publications = [...document.querySelectorAll('[data-topics]')];
+  const projectFilter = document.getElementById('project-filters');
+  const publicationFilter = document.getElementById('publication-filters');
+  const text = el => el.textContent.trim();
+  function apply(bar, items, value, attr) {
+    for (const button of bar.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === value));
+    for (const item of items) item.hidden = value !== 'all' && !item.dataset[attr].split(' ').includes(value);
+    const count = items.filter(item => !item.hidden).length;
+    bar.querySelector('.filter-status').textContent = count + ' of ' + items.length + ' shown';
+    if (attr === 'project') {
+      for (const id of ['projects','code-projects']) {
+        const group = document.getElementById(id);
+        group.querySelector('.filter-empty').hidden = [...group.querySelectorAll('[data-project]')].some(item => !item.hidden);
+      }
+    } else {
+      document.getElementById('book-chapters').hidden = !publications.some(item => item.tagName === 'ARTICLE' && !item.hidden);
+      document.getElementById('journal-articles').hidden = !publications.some(item => item.tagName === 'LI' && !item.hidden);
+    }
+    updateActiveSection();
+  }
+  for (const [bar, items, attr] of [[projectFilter,projects,'project'], [publicationFilter,publications,'topics']]) {
+    bar.hidden = false;
+    for (const button of bar.querySelectorAll('[data-filter]')) button.addEventListener('click', () => apply(bar, items, button.dataset.filter, attr));
+    apply(bar, items, 'all', attr);
+  }
+  document.querySelectorAll('[data-filter-reset]').forEach(a => a.addEventListener('click', () => apply(projectFilter, projects, 'all', 'project')));
+  function revealTarget(hash) {
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    if (target.dataset.project) apply(projectFilter, projects, 'all', 'project');
+    if (target.dataset.topics || ['book-chapters','journal-articles'].includes(target.id)) apply(publicationFilter, publications, 'all', 'topics');
+  }
+  // Reveal filtered items before fragment navigation, including links from the CV.
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => {
+    if (a.matches('[data-keep-filter]')) return;
+    if (['#projects','#code-projects'].includes(a.hash)) apply(projectFilter, projects, 'all', 'project');
+    if (a.hash === '#publications') apply(publicationFilter, publications, 'all', 'topics');
+    revealTarget(a.hash);
+  }));
+  window.addEventListener('hashchange', () => {
+    const target = document.getElementById(location.hash.slice(1));
+    const wasHidden = target && target.hidden;
+    revealTarget(location.hash);
+    if (wasHidden) target.scrollIntoView({block: 'start'});
+  });
+  revealTarget(location.hash);
+  document.getElementById('glance-projects').textContent = projects.filter(item => ['horizon','erasmus'].includes(item.dataset.project)).length + ' EU projects';
+  document.getElementById('glance-papers').textContent = publications.length + ' publications';
+  for (const item of publications) {
+    const cite = item.querySelector('.citation-details');
+    const doi = item.querySelector('a[href^="https://doi.org/"]');
+    const citation = [text(item.querySelector('.authors')), text(item.querySelector('h4')), text(item.querySelector('.venue')), doi.href].join('. ');
+    cite.querySelector('.citation-text').textContent = citation;
+    cite.hidden = false;
+    const copy = cite.querySelector('.copy-citation');
+    const status = cite.querySelector('.copy-status');
+    if (!navigator.clipboard) copy.hidden = true;
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(citation); status.textContent = 'Copied'; }
+      catch { status.textContent = 'Copy the citation text manually.'; }
+    });
+  }
+}
+
+function setupTheme() {
+  const select = document.getElementById('theme-select');
+  const root = document.documentElement;
+  let stored = 'system';
+  try { stored = localStorage.getItem('portfolio-theme') || 'system'; } catch {}
+  select.value = ['system','light','dark'].includes(stored) ? stored : 'system';
+  function apply(value) {
+    if (value === 'system') root.removeAttribute('data-theme');
+    else root.dataset.theme = value;
+  }
+  apply(select.value);
+  select.addEventListener('change', () => {
+    apply(select.value);
+    try { localStorage.setItem('portfolio-theme', select.value); } catch {}
+  });
+  select.closest('.theme-switch').hidden = false;
+}
+
+setupPortfolio();
+setupTheme();
 initialiseCareerJourney();
 updateActiveSection();
+
