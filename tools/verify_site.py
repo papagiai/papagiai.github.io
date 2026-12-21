@@ -2,6 +2,7 @@
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,11 +34,14 @@ for tag, attrs in doc.elements:
         elif value.startswith('https://'):
             if tag == 'a' and not {'noopener', 'noreferrer'}.issubset(set(attrs.get('rel', '').split())):
                 errors.append(f'Unsafe external link: {value}')
-        elif value.startswith(('http:', 'mailto:', 'javascript:')):
+        elif value.startswith('mailto:'):
+            if value not in {'mailto:gpapagiannis@rezosbrands.com', 'mailto:ion.papg@gmail.com'}:
+                errors.append(f'Unexpected public email link: {value}')
+        elif value.startswith(('http:', 'javascript:')):
             errors.append(f'Unexpected URL scheme: {value}')
-        elif not (ROOT / value).is_file():
+        elif not (ROOT / urlsplit(value).path).is_file():
             errors.append(f'Missing local resource: {value}')
-    if tag == 'img' and not attrs.get('alt'):
+    if tag == 'img' and 'alt' not in attrs:
         errors.append('Image without alternative text')
     if tag == 'svg' and attrs.get('aria-hidden') != 'true':
         errors.append('Decorative SVG exposed to assistive technology')
@@ -51,24 +55,28 @@ for font in (ROOT / 'assets/fonts').glob('*.woff2'):
         errors.append(f'Invalid WOFF2 file: {font.name}')
 if sum(tag == 'h1' for tag, _ in doc.elements) != 1:
     errors.append('Expected exactly one H1')
-if re.search(r'[\w.+-]+@[\w.-]+\.[a-z]{2,}', html, re.I):
-    errors.append('An email address is exposed in the page')
+public_emails = {'gpapagiannis@rezosbrands.com', 'ion.papg@gmail.com'}
+for address in re.findall(r'[\w.+-]+@[\w.-]+\.[a-z]{2,}', html, re.I):
+    if address.lower() not in public_emails:
+        errors.append(f'Unexpected public email address: {address}')
 if re.search(r'lorem ipsum|placeholder|coming soon|href=[\'"]#[\'"]', html, re.I):
     errors.append('Placeholder content found')
-for phrase in ('EU Project Analyst', '14 September 2026', 'October 2025 – September 2026',
-               'Degree awarded: March 2025', 'MyFarm'):
+for phrase in ('EU Project Analyst', 'datetime="2026-09-14"', 'October 2025 – September 2026',
+               'Research period: 2020–2024', 'MyFarm'):
     if phrase not in html:
         errors.append(f'Missing confirmed content: {phrase}')
+# These entries are present in the existing published website.
 for phrase in ('RECEA', 'FoodTrust AI'):
-    if phrase in html:
-        errors.append(f'Project is not cleared for public listing: {phrase}')
+    if phrase not in html:
+        errors.append(f'Missing existing project: {phrase}')
 if 'prefers-reduced-motion' not in css or ':focus-visible' not in css:
     errors.append('Missing reduced-motion or visible-focus styles')
 
 if errors:
     raise SystemExit('\n'.join(errors))
 print(f'PASS: {len(ids)} unique IDs; fragment links and local assets resolve.')
-print('PASS: external-link attributes, WOFF2 signatures, heading and icon semantics.')
-print('PASS: no public email or placeholder content; confirmed role/date/project checks.')
+print('PASS: external-link attributes, WOFF2 signatures, heading, image alt attributes and icon semantics.')
+print('PASS: only existing public emails; no dummy content; established role/date/project checks.')
 print('PASS: reduced-motion and keyboard-focus styles present.')
 print('Browser, screen-reader and external destination checks remain separate.')
+

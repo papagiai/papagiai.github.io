@@ -8,7 +8,7 @@ EU Project Analyst at REZOS Brands, with a background in mechanical engineering,
 
 - `index.html`: page content, metadata, sections and SVG icons.
 - `css/styles.css`: layout, local fonts, responsive and print styles.
-- `js/main.js`: mobile menu and active-section navigation.
+- `js/main.js`: grouped navigation, portfolio and publication filters, career timeline/list, citations and appearance preferences.
 - `assets/images/favicon.svg`: original initials favicon.
 - `assets/fonts/`: Inter and Source Serif 4 with SIL Open Font Licenses.
 - `tools/verify_site.py`: offline integrity checks.
@@ -20,11 +20,11 @@ Plain HTML, CSS and JavaScript. No framework, package installation or build step
 
 1. Edit the text in `index.html`. Section IDs match the sidebar links; preserve them when renaming sections.
 2. Preview and run the checks below.
-3. Commit and push to `main`. GitHub Pages publishes the root of `main` automatically. Check the repository's **Actions** tab for the build/deployment result.
+3. Use a separate branch and pull request. After review and explicit owner approval, merge to `main`. GitHub Pages publishes the root of `main` automatically. Check the repository's **Actions** tab for the build/deployment result.
 
-GitHub's file editor can also make small corrections directly in `index.html`. Review the diff before committing.
+Keep the existing public site running while changes are reviewed.
 
-Duplicate an existing project card, timeline item or publication to add content. For publication numbering, change `counter-reset:paper 5` in the stylesheet to one greater than the number of papers. Verify author order, title, year and DOI. Update both the visible footer date and its `datetime` attribute when content changes.
+Duplicate an existing project card, timeline item or publication to add content. Preserve existing IDs; assign unique IDs to new entries. Project filters use `data-project` (`horizon`, `erasmus`, `innovate`, `research`), publication filters use space-separated `data-topics` (`fire`, `nano`, `photo`, `electro`), and the career views use the visible dates and organisation/role headings in Experience and Education. The About highlights count the listed EU projects and publications from these entries; no duplicate count needs maintenance. Verify author order, title, year and DOI. Update both the visible footer date and its `datetime` attribute, and bump CSS/JS query versions when changing those resources.
 
 Keep personal involvement dates distinct from project duration, and individual responsibilities distinct from consortium responsibilities.
 
@@ -55,16 +55,13 @@ Also inspect desktop/mobile layouts, navigation, external links and new download
 
 All asset paths are relative. Keep `.nojekyll`. There is no custom domain or routing/build dependency.
 
-## Optional additions
+## Public assets and contacts
 
-For a portrait, place an approved, optimised image in `assets/images/`, replace `.monogram` with an image with meaningful alt text and explicit dimensions, and apply a circular border and `object-fit:cover`. The initials mark is a complete photo-free treatment.
-
-The current version has no CV download. To add one, place an up-to-date, publication-approved PDF in `assets/documents/` and add a real download link. Check its contents and download before publishing; never upload private source documents or create dummy links.
-
-Contact currently links to LinkedIn. Add an email only when the owner chooses a public address. Other professional profile links can be added after verifying their exact URLs.
+The profile portrait and downloadable CV are owner-provided public assets. Keep the approved portrait crop and use a publication-approved CV when replacing the PDF. Project visuals are original icon-based motifs; use official project logos or published graphical abstracts only when the exact asset and permission to display it are verified. Preserve the existing public contact addresses unless the owner approves changes. Do not copy private work material into the repository.
 
 ## Design and licensing
 
-Independently implemented in a restrained academic style: navy sidebar, circular identity area, serif headings, pale background, timelines and publication cards. No reference-site personal content, photographs, logos or source code are included. Most icons and the favicon are original SVG shapes; the Google Scholar mark uses the [Academicons Google Scholar glyph](https://github.com/jpswalsh/academicons), under the SIL Open Font License. Organisation logos are stored in `assets/images/logos/`; official source URLs and asset notes are recorded in `assets/images/logos/SOURCES.md`. Preserve logo proportions and check both desktop and mobile when replacing them.
+Independently implemented in a restrained academic style: navy sidebar, portrait hero, serif headings, light/dark palettes, project cards, timelines and publication cards. No reference-site personal content or source code is included. Most icons and the favicon are original SVG shapes; the Google Scholar mark uses the [Academicons Google Scholar glyph](https://github.com/jpswalsh/academicons), under the SIL Open Font License. Organisation logos are stored in `assets/images/logos/`; official source URLs and asset notes are recorded in `assets/images/logos/SOURCES.md`. Preserve logo proportions and check both desktop and mobile when replacing them.
 
 Inter and Source Serif 4 are redistributed under the SIL Open Font License. Keep the included licence files with the fonts.
+
