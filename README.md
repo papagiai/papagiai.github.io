@@ -61,6 +61,8 @@ The profile portrait and downloadable CV are owner-provided public assets. Keep 
 
 ## Design and licensing
 
+Copyright © 2026 Ioannis Papagiannis. All rights reserved for original material owned by the website owner. See [LICENSE.md](LICENSE.md) for the rights notice and exceptions.
+
 Independently implemented in a restrained academic style: navy sidebar, portrait hero, serif headings, light/dark palettes, project cards, timelines and publication cards. No reference-site personal content or source code is included. Most icons and the favicon are original SVG shapes; the Google Scholar mark uses the [Academicons Google Scholar glyph](https://github.com/jpswalsh/academicons), under the SIL Open Font License. Organisation logos are stored in `assets/images/logos/`; official source URLs and asset notes are recorded in `assets/images/logos/SOURCES.md`. Preserve logo proportions and check both desktop and mobile when replacing them.
 
 Inter and Source Serif 4 are redistributed under the SIL Open Font License. Keep the included licence files with the fonts.
