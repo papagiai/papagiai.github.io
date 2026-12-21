@@ -1,3 +1,8 @@
+/*
+ * Copyright © 2026 Ioannis Papagiannis.
+ * All rights reserved for original material; third-party rights and licences remain unaffected.
+ * https://papagiai.github.io/
+ */
 'use strict';
 
 const sidebar = document.querySelector('#sidebar');
