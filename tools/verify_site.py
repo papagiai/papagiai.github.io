@@ -61,14 +61,22 @@ for address in re.findall(r'[\w.+-]+@[\w.-]+\.[a-z]{2,}', html, re.I):
         errors.append(f'Unexpected public email address: {address}')
 if re.search(r'lorem ipsum|placeholder|coming soon|href=[\'"]#[\'"]', html, re.I):
     errors.append('Placeholder content found')
-for phrase in ('EU Project Analyst', 'datetime="2026-09-14"', 'October 2025 – September 2026',
-               'Research period: 2020–2024', 'MyFarm'):
+for phrase in ('Project Coordinator', 'datetime="2026-09-14"', 'October 2025 – September 2026',
+               'Research period: 2020–2024', 'MY FARM'):
     if phrase not in html:
         errors.append(f'Missing confirmed content: {phrase}')
-# These entries are present in the existing published website.
-for phrase in ('RECEA', 'FoodTrust AI'):
-    if phrase not in html:
-        errors.append(f'Missing existing project: {phrase}')
+# Verify the eight REZOS project cards and their filter categories.
+expected_projects = {
+    'inloop': 'horizon', 'trust-agdata': 'horizon', 'transcend': 'horizon',
+    'holo-edit': 'horizon', 'myfarm': 'erasmus', 'foodtrust-ai': 'erasmus',
+    'recea': 'erasmus', 'harvest': 'erasmus',
+}
+eu_cards = [(a.get('id'), a['data-project']) for tag, a in doc.elements
+            if tag == 'article' and a.get('data-project') in {'horizon', 'erasmus'}]
+if len(eu_cards) != len(expected_projects) or dict(eu_cards) != expected_projects:
+    errors.append('EU project portfolio does not match the eight approved entries')
+if re.search(r'(?:drive|docs)\.google\.com', html, re.I):
+    errors.append('Private Google Drive or Docs link found')
 if 'prefers-reduced-motion' not in css or ':focus-visible' not in css:
     errors.append('Missing reduced-motion or visible-focus styles')
 
