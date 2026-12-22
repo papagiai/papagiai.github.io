@@ -26,6 +26,8 @@ Keep the existing public site running while changes are reviewed.
 
 Duplicate an existing project card, timeline item or publication to add content. Preserve existing IDs; assign unique IDs to new entries. Project filters use `data-project` (`horizon`, `erasmus`, `innovate`, `research`), publication filters use space-separated `data-topics` (`fire`, `nano`, `photo`, `electro`), and the career views use the visible dates and organisation/role headings in Experience and Education. The About highlights count the listed EU projects and publications from these entries; no duplicate count needs maintenance. Verify author order, title, year and DOI. Update both the visible footer date and its `datetime` attribute, and bump CSS/JS query versions when changing those resources.
 
+The homepage initially displays four featured EU projects and three publications. The View all controls and programme/topic filters expose the complete records, including industrial R&D. Direct fragment links reveal hidden entries; without JavaScript all entries remain available.
+
 Keep personal involvement dates distinct from project duration, and individual responsibilities distinct from consortium responsibilities.
 
 ## Local preview and checks

@@ -1836,3 +1836,26 @@ summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px;border
   .hero .intro-actions {align-items:stretch}
   .hero .intro-actions .button {justify-content:center}
 }
+
+/* Compact portfolio, with the original details available on demand. */
+#projects .project-grid {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+#projects .compact-project {padding:16px;gap:6px}
+.compact-project-header {display:flex;align-items:center;gap:10px;min-width:0}
+.compact-project-header .icon {width:23px;height:23px;flex-shrink:0;color:var(--teal)}
+.compact-project-header img {width:48px;height:auto;max-height:30px;object-fit:contain}
+#projects .compact-project h3 {margin:0;font-size:20px}
+#projects .compact-project .card-meta {margin:0;gap:5px;flex-wrap:wrap}
+#projects .compact-project p {margin:0;font-size:13px;line-height:1.55}
+#projects .role-preview {color:var(--muted)}
+.compact-project-details {margin-top:5px;padding-top:6px}
+.compact-project-details summary {min-height:24px}
+#projects .compact-project-details p {margin:8px 0}
+.compact-project-details .tags {margin:9px 0}
+.compact-project-details .text-link {display:inline-flex;margin-top:8px;font-size:12px}
+.compact-project-details .detail-label {font-weight:650;color:var(--heading)}
+.portfolio-toggle {display:flex;justify-content:center;margin:15px 0 0}
+.hero .intro + .intro {margin-top:9px}
+@media(max-width:850px) {#projects .project-grid {grid-template-columns:1fr}}
+@media print {.portfolio-toggle {display:none!important}}
+
+.publication-year {color:var(--heading);font-weight:650}

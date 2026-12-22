@@ -457,11 +457,34 @@ function setupPortfolio() {
   const projectFilter = document.getElementById('project-filters');
   const publicationFilter = document.getElementById('publication-filters');
   const text = el => el.textContent.trim();
+  const projectMore = document.getElementById('project-more');
+  const publicationMore = document.getElementById('publication-more');
+  const euProjects = projects.filter(item => ['horizon','erasmus'].includes(item.dataset.project));
+  let allProjects = false;
+  let allPublications = false;
+  let projectValue = 'all';
+  let publicationValue = 'all';
   function apply(bar, items, value, attr) {
     for (const button of bar.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === value));
-    for (const item of items) item.hidden = value !== 'all' && !item.dataset[attr].split(' ').includes(value);
-    const count = items.filter(item => !item.hidden).length;
-    bar.querySelector('.filter-status').textContent = count + ' of ' + items.length + ' shown';
+    if (attr === 'project') projectValue = value;
+    else publicationValue = value;
+    for (const [index, item] of items.entries()) {
+      const match = value === 'all' || item.dataset[attr].split(' ').includes(value);
+      const featured = attr === 'project'
+        ? !item.closest('#projects') || item.dataset.featured === 'true'
+        : index < 3;
+      const expanded = attr === 'project' ? allProjects : allPublications;
+      item.hidden = !match || (value === 'all' && !expanded && !featured);
+    }
+    const more = attr === 'project' ? projectMore : publicationMore;
+    const expanded = attr === 'project' ? allProjects : allPublications;
+    more.hidden = value !== 'all';
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? 'Show featured ' + (attr === 'project' ? 'projects' : 'publications')
+      : attr === 'project' ? 'View all ' + euProjects.length + ' EU projects + industrial R&D' : 'View all ' + publications.length + ' publications';
+    const countedItems = attr === 'project' && value === 'all' ? items.filter(item => item.closest('#projects')) : items;
+    const count = countedItems.filter(item => !item.hidden).length;
+    bar.querySelector('.filter-status').textContent = count + ' of ' + countedItems.length + ' shown';
     if (attr === 'project') {
       for (const id of ['projects','code-projects']) {
         const group = document.getElementById(id);
@@ -478,12 +501,14 @@ function setupPortfolio() {
     for (const button of bar.querySelectorAll('[data-filter]')) button.addEventListener('click', () => apply(bar, items, button.dataset.filter, attr));
     apply(bar, items, 'all', attr);
   }
+  projectMore.addEventListener('click', () => { allProjects = !allProjects; apply(projectFilter, projects, projectValue, 'project'); });
+  publicationMore.addEventListener('click', () => { allPublications = !allPublications; apply(publicationFilter, publications, publicationValue, 'topics'); });
   document.querySelectorAll('[data-filter-reset]').forEach(a => a.addEventListener('click', () => apply(projectFilter, projects, 'all', 'project')));
   function revealTarget(hash) {
     const target = document.getElementById(hash.slice(1));
     if (!target) return;
-    if (target.dataset.project) apply(projectFilter, projects, 'all', 'project');
-    if (target.dataset.topics || ['book-chapters','journal-articles'].includes(target.id)) apply(publicationFilter, publications, 'all', 'topics');
+    if (target.dataset.project) { allProjects = true; apply(projectFilter, projects, 'all', 'project'); }
+    if (target.dataset.topics || ['book-chapters','journal-articles'].includes(target.id)) { allPublications = true; apply(publicationFilter, publications, 'all', 'topics'); }
   }
   // Reveal filtered items before fragment navigation, including links from the CV.
   document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => {
@@ -499,7 +524,27 @@ function setupPortfolio() {
     if (wasHidden) target.scrollIntoView({block: 'start'});
   });
   revealTarget(location.hash);
-  document.getElementById('glance-projects').textContent = projects.filter(item => ['horizon','erasmus'].includes(item.dataset.project)).length + ' EU projects';
+  let printState;
+  window.addEventListener('beforeprint', () => {
+    if (printState) return;
+    printState = { allProjects, allPublications, projectValue, publicationValue, openDetails: [...document.querySelectorAll('#projects details')].map(el => [el, el.open]) };
+    allProjects = allPublications = true;
+    apply(projectFilter, projects, 'all', 'project');
+    apply(publicationFilter, publications, 'all', 'topics');
+    for (const [el] of printState.openDetails) el.open = true;
+  });
+  window.addEventListener('afterprint', () => {
+    if (!printState) return;
+    ({ allProjects, allPublications, projectValue, publicationValue } = printState);
+    apply(projectFilter, projects, projectValue, 'project');
+    apply(publicationFilter, publications, publicationValue, 'topics');
+    for (const [el, open] of printState.openDetails) el.open = open;
+    printState = null;
+  });
+  document.getElementById('glance-projects').textContent = euProjects.length + ' EU projects';
+  document.getElementById('glance-programmes').textContent = euProjects.filter(item => item.dataset.project === 'horizon').length + ' Horizon Europe · ' + euProjects.filter(item => item.dataset.project === 'erasmus').length + ' Erasmus+';
+  const implementing = euProjects.filter(item => item.querySelector('.card-meta span:last-child').textContent.trim() === 'Implementation').length;
+  document.getElementById('glance-stages').textContent = (euProjects.length - implementing) + ' in preparation · ' + implementing + ' in implementation';
   document.getElementById('glance-papers').textContent = publications.length + ' publications';
   for (const item of publications) {
     const cite = item.querySelector('.citation-details');
