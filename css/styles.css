@@ -1730,6 +1730,7 @@ h1,h2,h3,h4 {color:var(--heading)}
 .career-selection {margin:10px 0 16px;align-items:center;gap:12px;background:var(--soft)}
 .career-selection #career-selection-text {min-width:0;flex:1 1 200px}
 .career-logo {display:block;width:76px;height:48px;object-fit:contain;padding:7px;border-radius:6px;background:#fff;flex:none;border:1px solid var(--line)}
+.career-logo[src="assets/images/logos/hcdi.svg"] {background:#1a1e2e;border-color:#1a1e2e}
 .career-list {display:grid;gap:9px}
 .career-list-entry {display:grid;position:relative;text-align:left;width:100%;min-width:0;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--white);padding:12px 14px;color:var(--text);cursor:pointer;line-height:1.45;gap:3px;transition:background .15s,border-color .15s}
 .career-list-entry[data-kind=study] {border-left-color:var(--study)}
