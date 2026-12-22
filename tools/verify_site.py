@@ -75,6 +75,14 @@ eu_cards = [(a.get('id'), a['data-project']) for tag, a in doc.elements
             if tag == 'article' and a.get('data-project') in {'horizon', 'erasmus'}]
 if len(eu_cards) != len(expected_projects) or dict(eu_cards) != expected_projects:
     errors.append('EU project portfolio does not match the eight approved entries')
+featured = [a.get('id') for tag, a in doc.elements if tag == 'article' and a.get('data-featured') == 'true']
+if featured != ['inloop', 'foodtrust-ai', 'trust-agdata', 'recea']:
+    errors.append('Featured project selection is incorrect')
+for required in ('project-more', 'publication-more', 'glance-programmes', 'glance-stages'):
+    if required not in ids:
+        errors.append(f'Missing compact portfolio control: {required}')
+if html.index('<section id="career-journey"') > html.index('<section id="projects"'):
+    errors.append('Career journey should precede projects')
 if re.search(r'(?:drive|docs)\.google\.com', html, re.I):
     errors.append('Private Google Drive or Docs link found')
 if 'prefers-reduced-motion' not in css or ':focus-visible' not in css:
